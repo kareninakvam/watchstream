@@ -1,0 +1,28 @@
+name: Watchstream CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE_FILE: compose.tests.yaml
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the PHP 8.4 test image
+        run: docker compose build tests
+      - name: Install locked dependencies
+        run: docker compose run --rm --no-deps tests composer install --no-interaction --prefer-dist --no-progress
+      - name: Check formatting
+        run: docker compose run --rm --no-deps tests vendor/bin/pint --test
+      - name: Run PHPUnit with MySQL 8.4
+        run: docker compose run --rm tests
+      - name: Remove test containers
+        if: always()
+        run: docker compose down --volumes --remove-orphans
