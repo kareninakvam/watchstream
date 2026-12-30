@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\Wallet;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\MySqlTestCase;
@@ -178,7 +179,7 @@ class DomainFoundationTest extends MySqlTestCase
         $data = ['wallet_id' => $wallet->id, 'amount' => 10, 'type' => 'credit', 'origin_key' => 'live:1:window:0:user:1'];
         LedgerEntry::create($data);
 
-        $this->expectException(QueryException::class);
+        $this->expectException(UniqueConstraintViolationException::class);
         LedgerEntry::create($data);
     }
 
