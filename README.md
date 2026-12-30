@@ -2,7 +2,7 @@
 
 Watchstream is a web app for livestream communities. The planned flow lets viewers sign in with their streaming provider, earn points by participating in live chat, and redeem them for rewards. Points are whole numbers with no monetary value. Chat participation determines eligibility and does not measure watch time.
 
-**Project status:** The Docker environment, data model, and integration tests are in place. Provider sign-in, live chat ingestion, point awarding, the rewards store, and the redemption workflow are still planned. The current chat ingestor is a placeholder that logs its status.
+**Project status:** The application can credit an existing wallet for an eligible participation window. Provider sign-in, chat ingestion, eligibility calculation, the rewards store, and redemption processing are still planned. The current chat ingestor is a placeholder that logs its status.
 
 ## Case study: Preventing duplicate point credits
 
@@ -12,19 +12,30 @@ A live chat event can arrive more than once, and a failed job can be retried. If
 
 ### The decision
 
-Each ledger entry has an `origin_key` that identifies the business operation. For a credit, a key such as `live:1:window:0:user:1` identifies the live session, eligibility window, and viewer. A retry must reuse that same key. A **unique index in MySQL** rejects a second ledger entry with the same origin, including when two writers attempt the insert concurrently. [See the migration](database/migrations/2026_10_29_063042_create_watchstream_domain_tables.php).
+[AwardPoints](app/Actions/Points/AwardPoints.php) accepts a user ID, live session ID, zero-based window index, and positive integer amount. The caller must determine eligibility and supply a stable window and amount from the live session’s scoring rule. A wallet must already exist. Two different messages in the same eligible window represent one credit.
 
-This constraint protects ledger inserts. The future awarding workflow still needs to update the wallet balance and insert the ledger entry in one transaction, and handle a duplicate attempt without awarding points again.
+```php
+$credit = app(\App\Actions\Points\AwardPoints::class)->execute(
+    userId: 1, liveSessionId: 1, windowIndex: 0, points: 10,
+);
+```
+
+1. Lock the viewer’s wallet with `SELECT ... FOR UPDATE` inside a MySQL transaction. Writers for the same wallet wait for one another.
+2. Read the window using a locking read so a waiting worker sees the latest committed credit. An identical retry returns that entry. A conflicting amount raises a `DomainException` and leaves the balance unchanged.
+3. Insert the ledger entry and increment the balance in the same transaction. If either write fails, both roll back. Laravel can retry a deadlocked transaction up to three total attempts.
+
+The [unique indexes](database/migrations/2026_10_29_063042_create_watchstream_domain_tables.php) on `origin_key` (e.g. `live:1:window:0:user:1`) and the wallet/session/window tuple provide a second line of defense. Unrelated database errors propagate to the caller.
 
 ### Run the regression test
 
-After completing [local setup](#local-setup), run this command from the repository root in PowerShell:
+After [local setup](#local-setup), run these commands from the repository root in PowerShell:
 
 ```powershell
+./scripts/test.ps1 -Filter AwardPoints
 ./scripts/test.ps1 -Filter test_ledger_origin_cannot_be_credited_twice
 ```
 
-The [integration test](tests/Integration/DomainFoundationTest.php) creates a wallet, inserts a 10-point credit, then attempts the same insert again. The test passes when the second insert raises a database `QueryException`. It checks the uniqueness constraint against MySQL. It does not run concurrent workers or exercise the future awarding workflow.
+The [action tests](tests/Integration/AwardPointsTest.php) cover retries, independent windows, conflicting amounts, invalid input, and a forced failure after the balance update. The [concurrency test](tests/Integration/ConcurrentAwardPointsTest.php) starts two PHP processes with separate MySQL transactions. Both read a zero balance before either attempts the credit. They must return the same entry ID and leave one entry and a balance of 10. The [database test](tests/Integration/DomainFoundationTest.php) separately checks that a duplicate insert raises a unique constraint violation.
 
 The runner uses a separate Compose project, `watchstream-tests`, with temporary MySQL and Redis services. It removes the test containers after the run, including on failure.
 
@@ -118,6 +129,18 @@ Remove-Item -LiteralPath public/hot -ErrorAction SilentlyContinue
 
 ## Tests and formatting
 
+[GitHub Actions](.github/workflows/ci.yml) runs Pint and the full PHPUnit suite on pushes, pull requests, and manual runs. It uses the same isolated Compose services as the PowerShell runner. On Linux, run the same checks from a clean checkout with Docker Compose:
+
+```bash
+export COMPOSE_FILE=compose.tests.yaml
+docker compose build tests
+docker compose run --rm --no-deps tests composer install --no-interaction --prefer-dist
+docker compose run --rm --no-deps tests vendor/bin/pint --test
+docker compose run --rm tests
+docker compose down --volumes --remove-orphans
+unset COMPOSE_FILE
+```
+
 Run the whole suite or select a test class:
 
 ```powershell
@@ -134,7 +157,7 @@ The runner uses [compose.tests.yaml](compose.tests.yaml) and [phpunit.mysql.xml]
 
 | Path | Contents |
 | --- | --- |
-| `app/` | Models, casts, middleware, logging, and commands |
+| `app/` | Actions, models, casts, middleware, logging, and commands |
 | `bootstrap/`, `config/` | Application and service configuration |
 | `database/` | Migrations, factories, and seeders |
 | `docker/`, `Dockerfile` | PHP image and startup configuration |
