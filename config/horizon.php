@@ -25,7 +25,7 @@ return [
             'queue' => ['chat', 'points', 'default'],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
-            'maxProcesses' => 2,
+            'maxProcesses' => 3,
             'maxTime' => 0,
             'maxJobs' => 0,
             'memory' => 128,
@@ -48,5 +48,6 @@ return [
     ],
     'environments' => [
         'local' => ['processing' => [], 'redemptions' => []],
+        'production' => ['processing' => [], 'redemptions' => []],
     ],
 ];
