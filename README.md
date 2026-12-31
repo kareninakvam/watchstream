@@ -2,7 +2,7 @@
 
 Watchstream is a web app for livestream communities. The planned flow lets viewers sign in with their streaming provider, earn points by participating in live chat, and redeem them for rewards. Points are whole numbers with no monetary value. Chat participation determines eligibility and does not measure watch time.
 
-**Project status:** Horizon processes stored chat messages and credits eligible viewers once per window. Provider sign-in, live chat ingestion, the rewards store, and redemption processing are still planned. The current chat ingestor is a placeholder that logs its status.
+**Project status:** Horizon processes stored chat messages and credits eligible viewers once per window. The simulator supports reward reservations and debits. Provider sign-in, live chat ingestion, delivery and cancellations are still planned. The current chat ingestor is a placeholder that logs its status.
 
 ## Try the chat simulator
 
@@ -13,6 +13,26 @@ After [local setup](#local-setup), open [Watchstream](http://localhost:8080). Th
 3. Select **Next window** and send a new message. Check the two credits under **Point history**.
 
 Each browser session has a separate demo identity. The simulator retains up to 30 user messages in the session. Reset starts a fresh demo and leaves past ledger records intact. Skipping ahead advances only the simulated event clock. No provider credentials are needed.
+
+## Case study: Two viewers, one reward
+
+Two viewers can see the last unit at the same time. A viewer can also open two tabs and try to spend the same balance twice. In **Channel rewards**, confirm a purchase and inspect the debit in **Point history**. The catalog is shared across demo sessions. Reset starts a new wallet without replenishing stock.
+
+[RedeemReward](app/Actions/Rewards/RedeemReward.php) locks the wallet and then the reward inside one MySQL transaction. The UI waits for the reservation result. A queue delay cannot turn an accepted reservation into an oversold item.
+
+- A request UUID identifies one purchase per user. Replaying that UUID with the same reward and price returns the original receipt, even after stock reaches zero. Reusing it for different terms is rejected.
+- The server checks availability, the current price against the displayed quote, and the locked balance. Only the stored price is charged.
+- A pending claim snapshots the reward terms. Stock, balance, claim and debit commit together. Failed writes roll back together. Delivery and cancellation are outside this step.
+
+After pulling the changes into an existing development checkout, run migrations and rebuild the assets. To restore the three demo stock levels explicitly, use the last command below only in a local sandbox. It preserves previous claims and balances.
+
+```bash
+docker compose exec web php artisan migrate
+docker compose --profile tools run --rm node npm run build
+docker compose exec web php artisan demo:restock
+```
+
+Run `./scripts/test.ps1 -Filter ConcurrentRedemptionTest` for the [two-process MySQL tests](tests/Integration/ConcurrentRedemptionTest.php). Both buyers see enough points and available stock before attempting the purchase. The suite covers competition for the last unit, different rewards competing for the same points, and simultaneous retries. Run `./scripts/test.ps1 -Filter RedeemRewardTest` for price conflicts, rollback, request validation and the simulator.
 
 ## Case study: Preventing duplicate point credits
 

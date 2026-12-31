@@ -50,6 +50,16 @@
 <div class="metric"><div><svg><use href="#clock"/></svg>Next window</div><strong id="remaining">05:00</strong></div>
 <div class="actions"><button id="next"><svg><use href="#skip"/></svg>Next window</button><button disabled id="replay"><svg><use href="#back"/></svg>Replay event</button></div>
 </section>
+<section class="shop">
+<div class="shop-head"><h2>Channel rewards</h2><button id="refresh">Refresh stock</button></div>
+<div id="rewards"></div>
+<p role="status" id="result"></p>
+</section>
+<dialog id="purchase" aria-labelledby="purchase-title">
+<h2 id="purchase-title">Confirm redemption</h2>
+<p id="summary"></p><p>Demo only. Your request will be pending delivery.</p>
+<div class="actions"><button id="cancel">Cancel</button><button id="confirm">Redeem</button></div>
+</dialog>
 <section class="history"><h2>Point history</h2><div id="ledger">Send a message to earn your first points.</div></section>
 </main>
 @else
@@ -59,5 +69,6 @@
 <p>Send a message as <b>You</b>. The other viewers are fictional. Only your messages enter the Redis queue.</p>
 <p>Horizon processes your message. The first eligible message in each five-minute window earns 10 points. Try a second message, then skip to the next window.</p>
 <p>Replay event sends the last processed job again. Check your history to see why the same event earns no extra points.</p>
+<p>Spend points on simulated rewards. Stock is shared across viewers. Reset starts a new wallet and leaves inventory unchanged.</p>
 <form method="dialog"><button>Got it</button></form></dialog>
 </body></html>

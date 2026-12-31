@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['title', 'description', 'conditions', 'price', 'stock', 'is_active', 'created_by', 'updated_by'])]
+#[Fillable(['sku', 'title', 'description', 'conditions', 'price', 'stock', 'is_active', 'created_by', 'updated_by'])]
 class Reward extends Model
 {
     /** @use HasFactory<RewardFactory> */

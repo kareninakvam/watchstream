@@ -48,19 +48,79 @@ function start() {
     ];
     $("samples").replaceChildren(...samples.map((args) => line(...args)));
 
+    let purchase;
+    const icons = {
+        "demo-moon":
+            '<path fill="currentColor" d="M16 2a10 10 0 1 0 7 17A12 12 0 0 1 16 2m4 4 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>',
+        "demo-track":
+            '<path fill="currentColor" d="M9 6 24 3v18a5 4 0 1 1-3-4V10l-9 2v12a5 4 0 1 1-3-4Z"/>',
+        "demo-cat": '<use href="#cat"/>',
+    };
+    function showShop(data) {
+        $("rewards").replaceChildren(
+            ...data.rewards.map((reward) => {
+                const card = document.createElement("article");
+                card.innerHTML =
+                    '<span class="art"><svg viewBox="0 0 32 32" aria-hidden="true">' +
+                    icons[reward.sku] +
+                    '</svg></span><div class="detail"><h3></h3><small></small></div><p></p><div class="price"><b></b><button>Redeem</button></div>';
+                const sold = !reward.is_active || reward.stock === 0;
+                card.querySelector("h3").textContent = reward.title;
+                card.querySelector("small").textContent = sold
+                    ? "Sold out"
+                    : reward.stock + " left";
+                card.querySelector("p").textContent = reward.description;
+                card.querySelector("b").textContent = reward.price + " pts";
+                const button = card.querySelector("button");
+                button.disabled = sold || data.balance < reward.price;
+                if (button.disabled)
+                    button.textContent = sold
+                        ? "Sold out"
+                        : "Need " + (reward.price - data.balance) + " more";
+                button.onclick = () => {
+                    purchase = {
+                        sku: reward.sku,
+                        price: reward.price,
+                        key: crypto.randomUUID(),
+                    };
+                    $("summary").textContent =
+                        "Spend " +
+                        reward.price +
+                        " points on " +
+                        reward.title +
+                        "? Your balance will be " +
+                        (data.balance - reward.price) +
+                        " points.";
+                    $("confirm").textContent = "Redeem";
+                    $("purchase").showModal();
+                };
+                return card;
+            }),
+        );
+    }
+    $("cancel").onclick = () => $("purchase").close();
+    $("confirm").onclick = () => request("redeem");
+    $("refresh").onclick = () => request("state");
+
     function draw(data) {
+        showShop(data);
         origin = Date.now() - data.elapsed * 1000;
         tick();
         $("balance").textContent = data.balance;
-        $("ledger").textContent = data.credits.length
+        $("ledger").textContent = data.history.length
             ? ""
             : "Send a message to earn your first points.";
-        for (const credit of data.credits) {
+        for (const credit of data.history) {
             const item = document.createElement("p");
-            item.textContent =
-                "Window " + (credit.window_index + 1) + " · Chat participation";
+            item.textContent = credit.reward
+                ? credit.reward + " · " + credit.status
+                : "Window " +
+                  (credit.window_index + 1) +
+                  " · Chat participation";
             const amount = document.createElement("b");
-            amount.textContent = "+" + credit.amount + " pts";
+            if (credit.amount < 0) amount.className = "debit";
+            amount.textContent =
+                (credit.amount > 0 ? "+" : "") + credit.amount + " pts";
             item.append(amount);
             $("ledger").append(item);
         }
@@ -87,6 +147,8 @@ function start() {
         }
         clearTimeout(timer);
         busy = true;
+        $("confirm").disabled = true;
+        $("cancel").disabled = true;
         const message = input.value.trim();
         const notice = (text) => ($("notice").textContent = text);
         try {
@@ -100,11 +162,30 @@ function start() {
                     ).content,
                 },
                 body: JSON.stringify(
-                    action === "send" ? { action, message } : { action },
+                    action === "send"
+                        ? { action, message }
+                        : action === "redeem"
+                          ? { action, ...purchase }
+                          : { action },
                 ),
             });
-            if (!response.ok) throw new Error();
             const data = await response.json();
+            if (!response.ok && !(response.status === 409 && data.rewards))
+                throw new Error();
+            if (action === "redeem") {
+                $("purchase").close();
+                $("result").classList.toggle("error", !!data.error);
+                $("result").textContent =
+                    data.error ||
+                    "Request #" +
+                        data.receipt.id +
+                        " · " +
+                        data.receipt.reward_title +
+                        " · " +
+                        data.receipt.price +
+                        " points spent · Pending delivery";
+            }
+            if (action === "reset") $("result").textContent = "";
             if (action === "send" && input.value.trim() === message)
                 input.value = "";
             draw(data);
@@ -140,8 +221,15 @@ function start() {
                 else notice("Chat to earn 10 points every 5 minutes.");
             }
         } catch {
+            if (action === "redeem") {
+                $("summary").textContent =
+                    "Could not confirm the result. Retry this request safely with the same ID.";
+                $("confirm").textContent = "Retry";
+            }
             notice("Could not sync. Check the server and reload the page.");
         } finally {
+            $("confirm").disabled = false;
+            $("cancel").disabled = false;
             busy = false;
         }
     }

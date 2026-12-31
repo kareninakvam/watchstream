@@ -495,3 +495,119 @@ dialog p {
         padding: 7px;
     }
 }
+.shop {
+    grid-column: 1/-1;
+    order: 3;
+}
+.history {
+    order: 4;
+}
+.shop-head,
+#rewards article {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 13px;
+}
+#refresh {
+    background: none;
+    color: var(--purple);
+    padding: 7px 12px;
+    font-size: 13px;
+}
+#rewards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 14px;
+}
+#rewards article {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 19px;
+    flex-wrap: wrap;
+}
+#rewards h3 {
+    margin: 0;
+    font-size: 16px;
+}
+#rewards small {
+    margin-top: 5px;
+}
+#rewards .detail {
+    flex: 1;
+}
+#rewards .art {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #362956;
+    color: #ddc3ff;
+}
+#rewards .art svg {
+    width: 32px;
+    height: 32px;
+    stroke: none;
+}
+#rewards article:nth-child(2) .art {
+    color: #85ece0;
+    background: #1c4047;
+}
+#rewards article:nth-child(3) .art {
+    color: #ffb2dd;
+    background: #492640;
+}
+#rewards .price {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    color: #ffcc79;
+}
+.price button {
+    font-size: 13px;
+    color: #e6d8ff;
+    background: #352754;
+    border-color: #5a4289;
+    padding: 8px 15px;
+}
+#rewards article p {
+    width: 100%;
+    font-size: 13px;
+    color: var(--muted);
+}
+#result {
+    font-size: 14px;
+    color: #96ebd6;
+    margin-top: 12px;
+}
+#result:empty {
+    display: none;
+}
+#result.error,
+#ledger b.debit {
+    color: #ffabbe;
+}
+#purchase .actions {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+#cancel {
+    background: #292735;
+    border-color: var(--line);
+}
+@media (max-width: 950px) {
+    #rewards {
+        grid-template-columns: 1fr;
+    }
+    .shop {
+        order: 3;
+    }
+    .history {
+        order: 4;
+    }
+}
