@@ -2,7 +2,7 @@
 
 Watchstream is a web app for livestream communities. The planned flow lets viewers sign in with their streaming provider, earn points by participating in live chat, and redeem them for rewards. Points are whole numbers with no monetary value. Chat participation determines eligibility and does not measure watch time.
 
-**Project status:** The application can credit an existing wallet for an eligible participation window. Provider sign-in, chat ingestion, eligibility calculation, the rewards store, and redemption processing are still planned. The current chat ingestor is a placeholder that logs its status.
+**Project status:** Horizon processes stored chat messages and credits eligible viewers once per window. Provider sign-in, live chat ingestion, the rewards store, and redemption processing are still planned. The current chat ingestor is a placeholder that logs its status.
 
 ## Case study: Preventing duplicate point credits
 
@@ -39,6 +39,24 @@ The [action tests](tests/Integration/AwardPointsTest.php) cover retries, indepen
 
 The runner uses a separate Compose project, `watchstream-tests`, with temporary MySQL and Redis services. It removes the test containers after the run, including on failure.
 
+## Asynchronous chat processing
+
+The scheduler runs [chat:dispatch](app/Console/Commands/DispatchChat.php) every minute. It claims up to 100 pending chat messages in MySQL and sends their IDs and claim timestamps to the Redis `chat` queue. If a dispatch is lost, the scheduler can reclaim it after five minutes. A stale job cannot overwrite a newer claim.
+
+[ProcessChatEvent](app/Jobs/ProcessChatEvent.php) runs under Horizon. It locks the event, checks the channel and provider, resolves the external identity and uses the message timestamp in UTC. The live start is inclusive and the end is exclusive. A message received late can still qualify. Unmatched identities, invalid sources and messages outside the session are marked `ignored` with a reason.
+
+Each session needs an existing wallet for each participating account and a stable `scoring_rule` JSON snapshot. For example, `{"window_seconds":300,"points":10}` grants ten points once per five-minute interval from the start of the live. There is no fallback award. Keep this snapshot unchanged once scoring begins.
+
+Successful messages become `processed`, including repeats in the same window. Exceptions roll back the credit and event update together. Horizon tries up to three times with delays of 5 and 30 seconds. After exhaustion, inspect the `failed` event and repair the underlying problem before requeuing it.
+
+```bash
+docker compose exec web php artisan horizon:status
+docker compose exec web php artisan chat:dispatch
+docker compose exec web php artisan chat:dispatch --retry=42
+```
+
+Replace 42 with the failed event ID. To run the [chat tests](tests/Integration/ChatProcessingTest.php) with isolated MySQL and Redis, use `./scripts/test.ps1 -Filter ChatProcessingTest`. The delivery test pushes and consumes real Redis jobs without a separate worker daemon.
+
 ## Stack
 
 | Layer | Technology |
@@ -69,7 +87,7 @@ The Laravel services share one PHP image and run as separate processes.
 | `mysql` | Durable storage for events, balances, and ledger entries | MySQL |
 | `redis` | Queues, cache, and sessions | Redis |
 
-Migrations run explicitly during setup. The `chat`, `points`, and `redemptions` queues are configured, with dedicated processing capacity for redemptions. Business jobs are still planned.
+Migrations run explicitly during setup. The `chat`, `points`, and `redemptions` queues are configured, with dedicated processing capacity for redemptions. The chat job calls AwardPoints directly so the credit and the event outcome commit together.
 
 ## Data model
 
@@ -157,7 +175,7 @@ The runner uses [compose.tests.yaml](compose.tests.yaml) and [phpunit.mysql.xml]
 
 | Path | Contents |
 | --- | --- |
-| `app/` | Actions, models, casts, middleware, logging, and commands |
+| `app/` | Actions, jobs, models, casts, middleware, logging, and commands |
 | `bootstrap/`, `config/` | Application and service configuration |
 | `database/` | Migrations, factories, and seeders |
 | `docker/`, `Dockerfile` | PHP image and startup configuration |
