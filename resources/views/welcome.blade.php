@@ -20,10 +20,10 @@
 <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2L12 12.5v1M12 16h.01"/></symbol>
 </svg>
 <header><nav>
-<a href="/" class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path fill="#a680ff" d="M0 5h8l6 14 4-9 4 9 6-14h8L25 28h-6l-1-3-1 3h-6z"/><path fill="#f4ebff" d="M15 1v9l8-4.5z"/></svg>Watchstream</a>
+@include('brand')
 <span class="mode">Simulator</span>
 <button id="guide"><svg><use href="#help"/></svg>How it works</button>
-<span class="avatar"><svg><use href="#cat"/></svg></span>
+<a class="admin-link" href="{{ route('admin.index') }}">Admin</a>
 </nav></header>
 @if (app()->environment('local','testing'))
 <main>

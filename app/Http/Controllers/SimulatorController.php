@@ -106,7 +106,7 @@ class SimulatorController extends Controller
         $wallet = $live ? Wallet::where('user_id', $demo['user'])->firstOrFail() : null;
         $entries = $wallet?->ledgerEntries()->with('redemption:id,reward_title,status')->latest('id')->limit(20)->get()
             ->map(fn ($entry) => [
-                'amount' => $entry->amount, 'window_index' => $entry->window_index,
+                'type' => $entry->type, 'amount' => $entry->amount, 'window_index' => $entry->window_index,
                 'reward' => $entry->redemption?->reward_title, 'status' => $entry->redemption?->status,
             ]) ?? collect();
 

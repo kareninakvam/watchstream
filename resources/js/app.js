@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-$("guide").onclick = () => $("helpbox").showModal();
+if ($("guide")) $("guide").onclick = () => $("helpbox").showModal();
 if ($("send")) start();
 
 function start() {
@@ -113,7 +113,9 @@ function start() {
         for (const credit of data.history) {
             const item = document.createElement("p");
             item.textContent = credit.reward
-                ? credit.reward + " · " + credit.status
+                ? credit.reward +
+                  " · " +
+                  (credit.type === "refund" ? "points refunded" : credit.status)
                 : "Window " +
                   (credit.window_index + 1) +
                   " · Chat participation";
@@ -183,7 +185,8 @@ function start() {
                         data.receipt.reward_title +
                         " · " +
                         data.receipt.price +
-                        " points spent · Pending delivery";
+                        " points · " +
+                        data.receipt.status;
             }
             if (action === "reset") $("result").textContent = "";
             if (action === "send" && input.value.trim() === message)
@@ -246,5 +249,18 @@ function start() {
                 request(action);
         };
     }
+    window.addEventListener("pageshow", (event) => {
+        if (event.persisted) {
+            $("result").textContent = "";
+            request("state");
+        }
+    });
     request("state");
 }
+
+document.querySelectorAll("[data-open]").forEach((button) => {
+    button.onclick = () => $(button.dataset.open).showModal();
+});
+document.querySelectorAll("[data-close]").forEach((button) => {
+    button.onclick = () => button.closest("dialog").close();
+});

@@ -2,7 +2,7 @@
 
 Watchstream is a web app for livestream communities. The planned flow lets viewers sign in with their streaming provider, earn points by participating in live chat, and redeem them for rewards. Points are whole numbers with no monetary value. Chat participation determines eligibility and does not measure watch time.
 
-**Project status:** Horizon processes stored chat messages and credits eligible viewers once per window. The simulator supports reward reservations and debits. Provider sign-in, live chat ingestion, delivery and cancellations are still planned. The current chat ingestor is a placeholder that logs its status.
+**Project status:** Horizon processes stored chat messages and credits eligible viewers once per window. The simulator supports reservations, delivery confirmation and cancellation with automatic refunds. Provider sign-in and live chat ingestion are still planned. The current chat ingestor is a placeholder that logs its status.
 
 ## Try the chat simulator
 
@@ -33,6 +33,18 @@ docker compose exec web php artisan demo:restock
 ```
 
 Run `./scripts/test.ps1 -Filter ConcurrentRedemptionTest` for the [two-process MySQL tests](tests/Integration/ConcurrentRedemptionTest.php). Both buyers see enough points and available stock before attempting the purchase. The suite covers competition for the last unit, different rewards competing for the same points, and simultaneous retries. Run `./scripts/test.ps1 -Filter RedeemRewardTest` for price conflicts, rollback, request validation and the simulator.
+
+## Reward administration
+
+After local setup, run `docker compose exec web php artisan demo:admin` once in the local environment. Save the generated password privately. The command refuses to replace an existing account. Sign in at [Admin](http://localhost:8080/admin) to see pending requests, search by request ID, reward or viewer name, and review past decisions.
+
+- **Mark delivered** records that the viewer already received the item. It does not send anything or charge points again.
+- **Cancel & refund** requires a reason. The original debit stays in the ledger. A separate credit restores the original price, even if the catalog changed, and one unit returns to stock.
+- Both outcomes record the administrator and UTC timestamp. A completed request cannot switch outcomes.
+
+[ResolveRedemption](app/Actions/Rewards/ResolveRedemption.php) locks the wallet, reward and request in purchase order, then checks the original debit. Repeated confirmations return the existing result. A competing decision is rejected. The refund, balance, stock and decision commit together.
+
+Run `./scripts/test.ps1 -Filter ResolveRedemptionTest` for permissions, audit history and rollback. Run `./scripts/test.ps1 -Filter ConcurrentResolutionTest` to race two administrators against the same pending request in separate MySQL transactions.
 
 ## Case study: Preventing duplicate point credits
 
@@ -154,7 +166,7 @@ On Windows, if execution policy blocks a script, you can allow it for the curren
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 ```
 
-Open [the app](http://localhost:8080) or [the health endpoint](http://localhost:8080/up). Only `127.0.0.1:8080` is exposed by default. MySQL and Redis stay on the Docker network. The `/admin`, `/horizon`, and `/pulse` routes require administrator access. Demo login is not available.
+Open [the app](http://localhost:8080) or [the health endpoint](http://localhost:8080/up). Only `127.0.0.1:8080` is exposed by default. MySQL and Redis stay on the Docker network. The `/admin`, `/horizon`, and `/pulse` routes require administrator access. For local credentials, see [Reward administration](#reward-administration).
 
 ## Daily development
 

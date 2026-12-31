@@ -611,3 +611,249 @@ dialog p {
         order: 4;
     }
 }
+
+.admin-link,
+.desk a {
+    color: var(--purple);
+    font-weight: 700;
+    text-decoration: none;
+}
+.admin-link {
+    font-size: 14px;
+}
+.desk-nav .admin-link {
+    margin-left: auto;
+    margin-right: 10px;
+}
+.desk {
+    display: block;
+    max-width: 1120px;
+}
+.desk-hero {
+    border-radius: 18px;
+    padding: 32px;
+    background:
+        linear-gradient(90deg, #231b37 10%, #231b37e0 35%, #231b3700 90%),
+        var(--desk-image) center 51% / cover;
+}
+.desk-hero p {
+    color: #ceb5ff;
+    letter-spacing: 2px;
+    font-size: 11px;
+    font-weight: 800;
+}
+.desk h1 {
+    font-size: clamp(25px, 4vw, 36px);
+    margin: 8px 0 12px;
+}
+.desk-hero span,
+.requests article span,
+.audit,
+.desk small {
+    color: #c9c4db;
+    font-size: 14px;
+}
+.desk small {
+    font-size: 12px;
+    margin: 0;
+}
+.tools,
+.filters,
+.find,
+.choices,
+.pages {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.tools,
+.pages {
+    justify-content: space-between;
+    margin: 26px 0;
+}
+.filters a {
+    font-size: 14px;
+    padding: 11px 12px;
+    color: var(--muted);
+    border-radius: 10px;
+}
+.filters a[aria-current],
+.filters a:hover {
+    background: #362955;
+    color: #eadfff;
+}
+.filters b {
+    margin-left: 4px;
+    color: #c6aaff;
+}
+.desk input,
+.desk textarea {
+    background: #100f18;
+    border: 1px solid #423e56;
+    border-radius: 10px;
+    padding: 12px;
+    width: 100%;
+    display: block;
+    font: inherit;
+    color: white;
+}
+.desk input:focus {
+    border-color: var(--purple);
+}
+.find input {
+    width: 210px;
+    font-size: 14px;
+}
+.desk input[type="hidden"] {
+    display: none;
+}
+.requests,
+.login {
+    background: var(--panel);
+    border-radius: 16px;
+    border: 1px solid var(--line);
+}
+.requests article {
+    padding: 22px;
+    display: grid;
+    gap: 18px;
+    grid-template-columns: 1fr 90px 110px minmax(300px, 1fr);
+    align-items: center;
+    overflow-wrap: anywhere;
+}
+.requests article + article {
+    border-top: 1px solid var(--line);
+}
+.requests h2 {
+    margin: 6px 0;
+}
+.requests .cost {
+    color: #ffca76;
+}
+.requests article .state {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 30px;
+    justify-self: start;
+    background: #352954;
+    color: #cdaeff;
+}
+.requests article .delivered,
+.flash {
+    background: #183633;
+    color: #91f1cc;
+}
+.requests article .cancelled,
+.desk .reverse,
+.flash.bad {
+    background: #442637;
+    color: #ffadc1;
+    border-color: #6b3549;
+}
+.desk .primary {
+    background: #7844dc;
+    border-color: #9868f7;
+    color: white;
+}
+.choices {
+    justify-content: flex-end;
+}
+.desk dialog {
+    width: 430px;
+    max-width: 92vw;
+}
+.desk dialog button[type="button"] {
+    background: #292537;
+    border-color: #474050;
+}
+.desk textarea {
+    margin: 9px 0 20px;
+}
+.audit {
+    text-align: right;
+}
+.audit p {
+    margin: 5px 0;
+}
+.audit b {
+    color: #9de7d0;
+}
+.flash,
+.empty {
+    padding: 20px;
+    text-align: center;
+    border-radius: 12px;
+}
+.flash {
+    margin-bottom: 16px;
+}
+.login {
+    margin: 6vh auto;
+    padding: 26px;
+    width: min(100%, 400px);
+    overflow: hidden;
+}
+.login img {
+    width: calc(100% + 52px);
+    margin: -26px -26px 14px;
+    height: 140px;
+    object-fit: cover;
+}
+.login label,
+.login button {
+    display: block;
+    width: 100%;
+    margin-top: 20px;
+}
+.login input {
+    margin-top: 8px;
+}
+@media (max-width: 900px) {
+    .desk {
+        max-width: 94%;
+    }
+    .requests article {
+        grid-template-columns: 1fr auto;
+        gap: 12px;
+    }
+    .requests article > div:first-child,
+    .requests .choices,
+    .audit {
+        grid-column: 1/-1;
+    }
+    .choices,
+    .audit {
+        justify-content: flex-start;
+        text-align: left;
+    }
+    .filters {
+        gap: 2px;
+    }
+    .filters a {
+        font-size: 12px;
+        padding: 9px 6px;
+    }
+    .desk button,
+    .desk-nav button {
+        padding: 10px;
+        font-size: 12px;
+    }
+    .desk-hero {
+        padding: 20px;
+    }
+    .desk-nav .admin-link {
+        font-size: 12px;
+        margin-right: 0;
+    }
+    .desk-nav .brand {
+        font-size: 16px;
+    }
+    .desk-nav .mode {
+        display: none;
+    }
+    .find {
+        width: 100%;
+    }
+}

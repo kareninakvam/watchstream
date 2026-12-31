@@ -1,0 +1,1 @@
+<a href="/" class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path fill="#a680ff" d="M0 5h8l6 14 4-9 4 9 6-14h8L25 28h-6l-1-3-1 3h-6z"/><path fill="#f4ebff" d="M15 1v9l8-4.5z"/></svg>Watchstream</a>
