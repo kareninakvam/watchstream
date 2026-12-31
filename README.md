@@ -4,6 +4,16 @@ Watchstream is a web app for livestream communities. The planned flow lets viewe
 
 **Project status:** Horizon processes stored chat messages and credits eligible viewers once per window. Provider sign-in, live chat ingestion, the rewards store, and redemption processing are still planned. The current chat ingestor is a placeholder that logs its status.
 
+## Try the chat simulator
+
+After [local setup](#local-setup), open [Watchstream](http://localhost:8080). The demo runs in local and testing environments. The illustrated stream and sample viewers are fictional. Your own messages create real database events and jobs on the Redis chat queue. Keep Horizon running.
+
+1. Send a message and wait for **processed**. Your wallet should show 10 points.
+2. Select **Replay event** to redeliver that job. Send another message in the same window. The balance stays at 10.
+3. Select **Next window** and send a new message. Check the two credits under **Point history**.
+
+Each browser session has a separate demo identity. The simulator retains up to 30 user messages in the session. Reset starts a fresh demo and leaves past ledger records intact. Skipping ahead advances only the simulated event clock. No provider credentials are needed.
+
 ## Case study: Preventing duplicate point credits
 
 ### The problem
